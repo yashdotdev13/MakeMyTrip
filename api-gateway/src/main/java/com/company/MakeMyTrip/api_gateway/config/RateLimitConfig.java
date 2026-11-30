@@ -10,24 +10,17 @@ import reactor.core.publisher.Mono;
 public class RateLimitConfig {
 
     @Bean
-    public KeyResolver userKeyResolver(){
+    public KeyResolver userKeyResolver() {
         return exchange -> {
-
-            String userId = exchange.getRequest()
-                    .getHeaders()
-                    .getFirst("X-User-Id");
-
-            if(userId != null && !userId.isBlank()){
-                return Mono.just("user:"+userId);
+            String userId = exchange.getRequest().getHeaders().getFirst("X-User-Id");
+            if (userId != null && !userId.isBlank()) {
+                return Mono.just("user:" + userId);
             }
-
-            String clientIp = exchange.getRequest()
-                    .getRemoteAddress()!= null
-                    ? exchange.getRequest()
+            String clientIp = exchange.getRequest().getRemoteAddress() != null ? exchange.getRequest()
                     .getRemoteAddress()
-                    .getAddress().getHostName() : "unknown";
-
-            return Mono.just("ip"+clientIp);
+                    .getAddress()
+                    .getHostName() : "unknown";
+            return Mono.just("ip" + clientIp);
         };
     }
 }
