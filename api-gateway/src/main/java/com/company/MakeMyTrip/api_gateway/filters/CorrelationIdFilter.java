@@ -24,38 +24,30 @@ public class CorrelationIdFilter implements GlobalFilter, Ordered {
         String correlationId = exchange.getRequest()
                 .getHeaders()
                 .getFirst(CORRELATION_ID_HEADER);
-
         if (correlationId == null || correlationId.isBlank()) {
             correlationId = UUID.randomUUID().toString();
         }
-
         String finalCorrelationId = correlationId;
-
         ServerHttpRequest request = exchange.getRequest()
                 .mutate()
                 .header(CORRELATION_ID_HEADER, finalCorrelationId)
                 .build();
-
         ServerWebExchange modifiedExchange = exchange
                 .mutate()
                 .request(request)
                 .response(exchange.getResponse())
                 .build();
-
         modifiedExchange.getResponse()
                 .getHeaders()
                 .set(CORRELATION_ID_HEADER, finalCorrelationId);
-
         log.debug(
                 "Correlation ID assigned: {} | {} {}",
                 finalCorrelationId,
                 exchange.getRequest().getMethod(),
                 exchange.getRequest().getURI().getPath()
         );
-
         return chain.filter(modifiedExchange);
     }
-
     @Override
     public int getOrder() {
         return Ordered.HIGHEST_PRECEDENCE;
