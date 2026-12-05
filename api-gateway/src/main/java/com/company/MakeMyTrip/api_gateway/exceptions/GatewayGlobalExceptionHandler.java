@@ -20,43 +20,20 @@ public class GatewayGlobalExceptionHandler implements ErrorWebExceptionHandler {
     private static final String CORRELATION_ID_HEADER = "X-Correlation-Id";
 
     @Override
-    public Mono<Void> handle(
-            ServerWebExchange exchange,
-            Throwable ex) {
+    public Mono<Void> handle(ServerWebExchange exchange, Throwable ex) {
 
         if (exchange.getResponse().isCommitted()) {
             return Mono.error(ex);
         }
-
-        log.error(
-                "Gateway request failed: {} {}",
-                exchange.getRequest().getMethod(),
-                exchange.getRequest().getURI().getPath(),
-                ex
-        );
-
-        String correlationId = exchange.getRequest()
-                .getHeaders()
-                .getFirst(CORRELATION_ID_HEADER);
-
-        String path = exchange.getRequest()
-                .getURI()
-                .getPath();
-
+        log.error("Gateway request failed: {} {}", exchange.getRequest().getMethod(),
+                exchange.getRequest().getURI().getPath(), ex);
+        String correlationId = exchange.getRequest().getHeaders().getFirst(CORRELATION_ID_HEADER);
+        String path = exchange.getRequest().getURI().getPath();
         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
 
-        GatewayErrorResponse errorResponse =
-                new GatewayErrorResponse(
-                        Instant.now(),
-                        status.value(),
-                        status.getReasonPhrase(),
-                        "Gateway request failed",
-                        path,
-                        correlationId
-                );
-
-        String responseBody = String.format(
-                """
+        GatewayErrorResponse errorResponse = new GatewayErrorResponse(Instant.now(),
+                status.value(), status.getReasonPhrase(), "Gateway request failed", path, correlationId);
+        String responseBody = String.format("""
                 {
                   "timestamp": "%s",
                   "status": %d,
@@ -65,29 +42,11 @@ public class GatewayGlobalExceptionHandler implements ErrorWebExceptionHandler {
                   "path": "%s",
                   "correlationId": "%s"
                 }
-                """,
-                errorResponse.timestamp(),
-                errorResponse.status(),
-                errorResponse.error(),
-                errorResponse.message(),
-                errorResponse.path(),
-                errorResponse.correlationId()
-        );
-
+                """, errorResponse.timestamp(), errorResponse.status(), errorResponse.error(), errorResponse.message(),
+                errorResponse.path(), errorResponse.correlationId());
         exchange.getResponse().setStatusCode(status);
-        exchange.getResponse()
-                .getHeaders()
-                .setContentType(MediaType.APPLICATION_JSON);
-
+        exchange.getResponse().getHeaders().setContentType(MediaType.APPLICATION_JSON);
         byte[] bytes = responseBody.getBytes(StandardCharsets.UTF_8);
-
-        return exchange.getResponse()
-                .writeWith(
-                        Mono.just(
-                                exchange.getResponse()
-                                        .bufferFactory()
-                                        .wrap(bytes)
-                        )
-                );
+        return exchange.getResponse().writeWith(Mono.just(exchange.getResponse().bufferFactory().wrap(bytes)));
     }
 }
