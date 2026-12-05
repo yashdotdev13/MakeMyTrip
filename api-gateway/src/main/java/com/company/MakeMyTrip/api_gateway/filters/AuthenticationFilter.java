@@ -14,8 +14,7 @@ import org.springframework.web.server.ServerWebExchange;
 
 @Slf4j
 @Component
-public class AuthenticationFilter
-        extends AbstractGatewayFilterFactory<AuthenticationFilter.Config> {
+public class AuthenticationFilter extends AbstractGatewayFilterFactory<AuthenticationFilter.Config> {
 
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String USER_ID_HEADER = "X-User-Id";
@@ -24,11 +23,8 @@ public class AuthenticationFilter
     private final GatewayErrorWriter gatewayErrorWriter;
     private final GatewaySecurityProperties securityProperties;
 
-    public AuthenticationFilter(
-            JwtService jwtService,
-            GatewayErrorWriter gatewayErrorWriter,
-            GatewaySecurityProperties securityProperties) {
-
+    public AuthenticationFilter(JwtService jwtService, GatewayErrorWriter gatewayErrorWriter,
+                                GatewaySecurityProperties securityProperties) {
         super(Config.class);
         this.jwtService = jwtService;
         this.gatewayErrorWriter = gatewayErrorWriter;
@@ -37,96 +33,39 @@ public class AuthenticationFilter
 
     @Override
     public GatewayFilter apply(Config config) {
-
         return (exchange, chain) -> {
-
-            String path = exchange.getRequest()
-                    .getURI()
-                    .getPath();
-
+            String path = exchange.getRequest().getURI().getPath();
             if (securityProperties.getPublicPaths().contains(path)) {
-
-                log.debug(
-                        "Public endpoint, skipping authentication: {}",
-                        path
-                );
-
+                log.debug("Public endpoint, skipping authentication: {}", path);
                 return chain.filter(exchange);
             }
-
             log.debug("Authenticating request: {}", path);
+            String authorizationHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
 
-            String authorizationHeader =
-                    exchange.getRequest()
-                            .getHeaders()
-                            .getFirst(HttpHeaders.AUTHORIZATION);
-
-            if (authorizationHeader == null
-                    || !authorizationHeader.startsWith(BEARER_PREFIX)) {
-
-                log.warn(
-                        "Missing or invalid Authorization header: {}",
-                        path
-                );
-
-                return gatewayErrorWriter.write(
-                        exchange,
-                        HttpStatus.UNAUTHORIZED,
-                        "Authentication required"
-                );
+            if (authorizationHeader == null || !authorizationHeader.startsWith(BEARER_PREFIX)) {
+                log.warn("Missing or invalid Authorization header: {}", path);
+                return gatewayErrorWriter.write(exchange, HttpStatus.UNAUTHORIZED, "Authentication required");
             }
-
-            String token = authorizationHeader
-                    .substring(BEARER_PREFIX.length())
-                    .trim();
-
+            String token = authorizationHeader.substring(BEARER_PREFIX.length()).trim();
             if (token.isEmpty()) {
-
                 log.warn("Empty JWT token: {}", path);
-
-                return gatewayErrorWriter.write(
-                        exchange,
-                        HttpStatus.UNAUTHORIZED,
-                        "Authentication token is empty"
-                );
+                return gatewayErrorWriter.write(exchange, HttpStatus.UNAUTHORIZED, "Authentication token is empty");
             }
 
             try {
-
-                String userId =
-                        jwtService.getUserIdFromToken(token);
-
-                ServerWebExchange modifiedExchange = exchange
-                        .mutate()
-                        .request(request -> request
-                                .headers(headers ->
-                                        headers.remove(USER_ID_HEADER))
-                                .header(USER_ID_HEADER, userId))
+                String userId = jwtService.getUserIdFromToken(token);
+                ServerWebExchange modifiedExchange = exchange.mutate().request(request -> request
+                        .headers(headers -> headers.remove(USER_ID_HEADER)).header(USER_ID_HEADER, userId))
                         .build();
-
-                log.debug(
-                        "Request authenticated successfully: {}",
-                        path
-                );
-
+                log.debug("Request authenticated successfully: {}", path);
                 return chain.filter(modifiedExchange);
-
             } catch (JwtException | IllegalArgumentException e) {
-
-                log.warn(
-                        "JWT authentication failed: {}",
-                        path
-                );
-
-                return gatewayErrorWriter.write(
-                        exchange,
-                        HttpStatus.UNAUTHORIZED,
-                        "Invalid or expired authentication token"
-                );
+                log.warn("JWT authentication failed: {}", path);
+                return gatewayErrorWriter.write(exchange, HttpStatus.UNAUTHORIZED,
+                        "Invalid or expired authentication token");
             }
         };
     }
-
     public static class Config {
         // Reserved for future filter configuration
     }
