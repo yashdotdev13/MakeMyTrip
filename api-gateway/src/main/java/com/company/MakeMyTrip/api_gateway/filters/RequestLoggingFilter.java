@@ -13,44 +13,19 @@ import reactor.core.publisher.Mono;
 public class RequestLoggingFilter implements GlobalFilter, Ordered {
 
     @Override
-    public Mono<Void> filter(
-            ServerWebExchange exchange,
-            org.springframework.cloud.gateway.filter.GatewayFilterChain chain) {
+    public Mono<Void> filter(ServerWebExchange exchange,
+                             org.springframework.cloud.gateway.filter.GatewayFilterChain chain) {
 
         long startTime = System.currentTimeMillis();
-
-        String method = exchange.getRequest()
-                .getMethod()
-                .name();
-
-        String path = exchange.getRequest()
-                .getURI()
-                .getPath();
-
-        String correlationId = exchange.getRequest()
-                .getHeaders()
-                .getFirst("X-Correlation-Id");
-
-        return chain.filter(exchange)
-                .doFinally(signalType -> {
-
-                    long duration =
-                            System.currentTimeMillis() - startTime;
-
-                    HttpStatusCode statusCode =
-                            exchange.getResponse().getStatusCode();
-
-                    log.info(
-                            "Gateway request completed | method={} path={} status={} durationMs={} correlationId={}",
-                            method,
-                            path,
-                            statusCode != null
-                                    ? statusCode.value()
-                                    : "UNKNOWN",
-                            duration,
-                            correlationId
-                    );
-                });
+        String method = exchange.getRequest().getMethod().name();
+        String path = exchange.getRequest().getURI().getPath();
+        String correlationId = exchange.getRequest().getHeaders().getFirst("X-Correlation-Id");
+        return chain.filter(exchange).doFinally(signalType -> {
+            long duration = System.currentTimeMillis() - startTime;
+            HttpStatusCode statusCode = exchange.getResponse().getStatusCode();
+            log.info("Gateway request completed | method={} path={} status={} durationMs={} correlationId={}",
+                    method, path, statusCode != null ? statusCode.value() : "UNKNOWN", duration, correlationId);
+        });
     }
 
     @Override
