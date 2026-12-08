@@ -48,6 +48,7 @@ public class CorrelationIdFilter implements GlobalFilter, Ordered {
         );
         return chain.filter(modifiedExchange);
     }
+
     @Override
     public int getOrder() {
         return Ordered.HIGHEST_PRECEDENCE;

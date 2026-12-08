@@ -18,38 +18,22 @@ public class JwtService {
     private SecretKey getSecretKey() {
 
         if (jwtSecretKey == null || jwtSecretKey.isBlank()) {
-            throw new IllegalStateException(
-                    "JWT secret key must not be empty"
-            );
+            throw new IllegalStateException("JWT secret key must not be empty");
         }
-
         byte[] keyBytes = jwtSecretKey.getBytes(StandardCharsets.UTF_8);
-
         if (keyBytes.length < 32) {
-            throw new IllegalStateException(
-                    "JWT secret key must be at least 256 bits (32 bytes)"
-            );
+            throw new IllegalStateException("JWT secret key must be at least 256 bits (32 bytes)");
         }
-
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
     public String getUserIdFromToken(String token) {
 
-        Claims claims = Jwts.parser()
-                .verifyWith(getSecretKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-
+        Claims claims = Jwts.parser().verifyWith(getSecretKey()).build().parseSignedClaims(token).getPayload();
         Object userIdObj = claims.get("userId");
-
         if (userIdObj == null) {
-            throw new IllegalArgumentException(
-                    "Missing userId claim in JWT"
-            );
+            throw new IllegalArgumentException("Missing userId claim in JWT");
         }
-
         return userIdObj.toString();
     }
 }
