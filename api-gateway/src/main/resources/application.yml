@@ -8,11 +8,9 @@ gateway:
       - /auth/login
       - /auth/register
 
-
 server:
   port: 8081
   shutdown: graceful
-
 
 spring:
   application:
@@ -155,8 +153,6 @@ spring:
                 redis-rate-limiter.replenishRate: 10
                 redis-rate-limiter.burstCapacity: 20
 
-
-
 management:
   endpoints:
     web:
@@ -175,7 +171,6 @@ management:
     tags:
       application: ${spring.application.name}
 
-
 eureka:
   client:
     service-url:
@@ -185,7 +180,6 @@ eureka:
 
   instance:
     prefer-ip-address: true
-
 
 logging:
   level:
