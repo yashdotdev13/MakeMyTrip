@@ -20,6 +20,8 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     private final UserProfileRepository userProfileRepository;
 
+
+    // create profile for the registered authenticated user
     @Override
     public UserProfileResponse createOrUpdateProfile(UserProfileRequest request) {
         Long userId = UserContextHolder.getCurrentUserId();
@@ -39,6 +41,8 @@ public class UserProfileServiceImpl implements UserProfileService {
         return toResponse(savedProfile);
     }
 
+
+    // fetch profile of the user
     @Override
     public UserProfileResponse getProfile() {
         Long userId = UserContextHolder.getCurrentUserId();
