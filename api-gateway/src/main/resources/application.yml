@@ -1,7 +1,6 @@
 jwt:
   secretKey: mysupersecurekeyformysafarsaathijwt1234567890abcdefABCDEF1234567890
 
-
 gateway:
   security:
     public-paths:
